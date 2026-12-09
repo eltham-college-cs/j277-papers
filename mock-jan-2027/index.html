@@ -196,6 +196,7 @@ body.locked .lb{pointer-events:none;background:#EEF1F5}body.locked .lbtools,body
       <li>When the time runs out the paper locks and is submitted automatically.</li>
       <li>Your work saves automatically on this device. Programming answers must be written in <b>C#</b>, except question 14, where you may choose C# or OCR Exam Reference Language.</li>
       <li>Your paper is <b>marked when you submit</b>. You cannot change your answers after that.</li>
+      <li id="revealfact" hidden></li>
     </ul>
     <div class="idrow">
       <label>Your name<input id="stuName" autocomplete="off"></label>
@@ -226,18 +227,16 @@ body.locked .lb{pointer-events:none;background:#EEF1F5}body.locked .lbtools,body
       <h2>Paper submitted</h2>
       <p id="subinfo"></p>
       <div id="release">
-        <p>When your teacher gives you the <b>release code</b>, enter it here to mark your paper.</p>
-        <div class="relrow"><input id="relCode" autocomplete="off" spellcheck="false" aria-label="Release code"><button class="btn" id="relbtn" type="button">Mark my paper</button></div>
-        <p class="msg" id="relmsg" role="alert"></p>
-        <p>You can download your answers now to upload to your teacher. <button class="btn ghost" id="dlans" type="button">Download my answers (PDF)</button></p>
+        <p id="withheld"></p>
+        <p>Download your answers and upload them to your teacher, who will mark your paper. <button class="btn ghost" id="dlans" type="button">Download my answers (PDF)</button></p>
       </div>
       <div id="results" hidden>
         <div id="total"></div>
         <div id="breakdown"></div>
         <p>Your paper has been marked. Questions with one right answer and the C# programs are marked automatically. Scroll down to see the mark scheme under each question and tick the points you earned on the written questions, then download your report as a PDF and upload it to your teacher.</p>
         <div class="relrow"><button class="btn gold" id="dl" type="button">Download my report (PDF)</button><button class="btn ghost" id="rerun" type="button">Run the unit tests again</button><span id="csstatus" role="status"></span></div>
-        <p class="againrow">Want another go? <button class="btn ghost" id="again" type="button">Start a new attempt</button></p>
       </div>
+      <p class="againrow">Want another go? <button class="btn ghost" id="again" type="button">Start a new attempt</button></p>
     </div>
   </div>
   <div id="paper"></div>

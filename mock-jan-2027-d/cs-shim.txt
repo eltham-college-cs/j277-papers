@@ -1,0 +1,73 @@
+
+static class Console
+{
+    static readonly Queue<string> __in = new Queue<string>(__STDIN__);
+    public static string ReadLine() { return __in.Count > 0 ? __in.Dequeue() : null; }
+    public static int Read() { return -1; }
+    public static void WriteLine() { System.Console.WriteLine(""); }
+    public static void WriteLine(object value) { System.Console.WriteLine(value == null ? "" : System.Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)); }
+    public static void WriteLine(string value) { System.Console.WriteLine(value ?? ""); }
+    public static void WriteLine(string format, params object[] args) { System.Console.WriteLine(string.Format(format, args)); }
+    public static void Write(object value) { System.Console.Out.Write(value == null ? "" : System.Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)); }
+    public static void Write(string value) { System.Console.Out.Write(value ?? ""); }
+    public static void Write(string format, params object[] args) { System.Console.Out.Write(string.Format(format, args)); }
+    public static void Clear() { }
+    public static char ReadKey() { return ' '; }
+    public static char ReadKey(bool intercept) { return ' '; }
+    public static string Title { get; set; }
+}
+static class Convert
+{
+    public static int ToInt32(object v) { return System.Convert.ToInt32(v); }
+    public static long ToInt64(object v) { return System.Convert.ToInt64(v); }
+    public static double ToDouble(object v) { return System.Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture); }
+    public static float ToSingle(object v) { return (float)System.Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture); }
+    public static decimal ToDecimal(object v) { return System.Convert.ToDecimal(v, System.Globalization.CultureInfo.InvariantCulture); }
+    public static bool ToBoolean(object v) { return System.Convert.ToBoolean(v); }
+    public static char ToChar(object v) { return System.Convert.ToChar(v); }
+    public static string ToString(object v) { return v == null ? "" : System.Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture); }
+}
+// In-memory text files, so file handling answers can be tested in the browser. Data reaches the file when the writer is closed.
+static class __FS
+{
+    public static readonly Dictionary<string, string> Files = new Dictionary<string, string>();
+    public static string Get(string path) { if (path == null || !Files.ContainsKey(path)) throw new InvalidOperationException("File not found: " + path); return Files[path]; }
+}
+class StreamWriter : System.IDisposable
+{
+    readonly string __path; readonly StringBuilder __buf = new StringBuilder(); bool __closed;
+    public StreamWriter(string path) : this(path, false) { }
+    public StreamWriter(string path, bool append) { if (string.IsNullOrEmpty(path)) throw new ArgumentException("The filename is empty"); __path = path; if (!append || !__FS.Files.ContainsKey(path)) __FS.Files[path] = ""; }
+    public bool AutoFlush { get; set; }
+    public void Write(object value) { __buf.Append(Convert.ToString(value)); if (AutoFlush) Flush(); }
+    public void WriteLine() { __buf.Append("\n"); if (AutoFlush) Flush(); }
+    public void WriteLine(object value) { __buf.Append(Convert.ToString(value)).Append("\n"); if (AutoFlush) Flush(); }
+    public void Flush() { if (__closed) return; __FS.Files[__path] = __FS.Files[__path] + __buf.ToString(); __buf.Clear(); }
+    public void Close() { Flush(); __closed = true; }
+    public void Dispose() { Close(); }
+}
+class StreamReader : System.IDisposable
+{
+    readonly string[] __lines; int __i;
+    public StreamReader(string path) { string t = __FS.Get(path); if (t.EndsWith("\n")) t = t.Substring(0, t.Length - 1); __lines = t.Length == 0 ? new string[0] : t.Split('\n'); }
+    public bool EndOfStream { get { return __i >= __lines.Length; } }
+    public string ReadLine() { return __i < __lines.Length ? __lines[__i++] : null; }
+    public string ReadToEnd() { string r = string.Join("\n", __lines, __i, __lines.Length - __i); __i = __lines.Length; return r; }
+    public int Peek() { return __i < __lines.Length ? 1 : -1; }
+    public void Close() { }
+    public void Dispose() { }
+}
+static class File
+{
+    public static bool Exists(string path) { return path != null && __FS.Files.ContainsKey(path); }
+    public static void WriteAllText(string path, string text) { __FS.Files[path] = text ?? ""; }
+    public static void AppendAllText(string path, string text) { __FS.Files[path] = (Exists(path) ? __FS.Files[path] : "") + (text ?? ""); }
+    public static void WriteAllLines(string path, IEnumerable<string> lines) { __FS.Files[path] = string.Join("\n", lines) + "\n"; }
+    public static void AppendAllLines(string path, IEnumerable<string> lines) { AppendAllText(path, string.Join("\n", lines) + "\n"); }
+    public static string ReadAllText(string path) { return __FS.Get(path); }
+    public static string[] ReadAllLines(string path) { string t = __FS.Get(path); if (t.EndsWith("\n")) t = t.Substring(0, t.Length - 1); return t.Length == 0 ? new string[0] : t.Split('\n'); }
+    public static StreamWriter CreateText(string path) { return new StreamWriter(path, false); }
+    public static StreamWriter AppendText(string path) { return new StreamWriter(path, true); }
+    public static StreamReader OpenText(string path) { return new StreamReader(path); }
+    public static void Delete(string path) { __FS.Files.Remove(path); }
+}

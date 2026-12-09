@@ -125,6 +125,8 @@
     for (const p of parts) { const b = el("button", "chip", esc(p.label)); b.type = "button"; b.dataset.part = p.id; b.addEventListener("click", () => { p.el.scrollIntoView({ behavior: "smooth", block: "center" }); }); nav.append(b); }
     refreshNav();
   }
+  // share of the paper answered, by marks: a blank 6-mark question counts for more than a blank 1-mark question
+  const completion = () => { const all = parts.reduce((t, p) => t + p.marks, 0); return all ? parts.filter(partAnswered).reduce((t, p) => t + p.marks, 0) / all : 0; };
   const partAnswered = (p) => p.fields.filter((f) => !/_lang$/.test(f)).some(answered);
   function refreshNav() {
     let done = 0;
@@ -154,7 +156,11 @@
     const mins = Math.round((S.submittedAt - S.startedAt) / 60000);
     $("#subinfo").innerHTML = `Submitted at <b>${hhmm(S.submittedAt)}</b> ${S.how === "time" ? "when the time ran out" : `after ${mins} minute${mins === 1 ? "" : "s"}`}. Your answers are locked and saved on this device.`;
     $("#after").hidden = false; $("#modal").hidden = true;
-    if (!M && START && START.ms) { M = START.ms; renderAllMarks(); runAllTests(false); }
+    if (!M && START && START.ms) {
+      const need = START.revealAt || 0, got = completion();
+      if (got >= need) { M = START.ms; renderAllMarks(); runAllTests(false); }
+      else $("#withheld").innerHTML = `You answered questions worth <b>${Math.round(got * 100)}%</b> of the marks. Your marks and the mark scheme are only shown when at least <b>${Math.round(need * 100)}%</b> of the paper has been answered, so they are not shown for this attempt.`;
+    }
     $("#after").scrollIntoView({ block: "start" });
   }
 
@@ -254,7 +260,7 @@
       const R = renderPart(p); per.push({ p, R }); tot.all += R.score; tot[p.section] += R.score; tot[p.section + "max"] += R.max;
       const s = (tot.spec[p.spec] = tot.spec[p.spec] || { got: 0, max: 0 }); s.got += R.score; s.max += R.max;
     }
-    const names = { "1.2": "1.2 Memory and storage (data representation)", "1.3": "1.3 Computer networks, connections and protocols", "1.4": "1.4 Network security", "2.1": "2.1 Algorithms", "2.2": "2.2 Programming fundamentals", "2.3": "2.3 Producing robust programs", "2.4": "2.4 Boolean logic", "2.5": "2.5 Languages and IDEs" };
+    const names = { "1.1": "1.1 Systems architecture", "1.2": "1.2 Memory and storage (data representation)", "1.3": "1.3 Computer networks, connections and protocols", "1.4": "1.4 Network security", "1.5": "1.5 Systems software", "1.6": "1.6 Ethical, legal, cultural and environmental impacts", "2.1": "2.1 Algorithms", "2.2": "2.2 Programming fundamentals", "2.3": "2.3 Producing robust programs", "2.4": "2.4 Boolean logic", "2.5": "2.5 Languages and IDEs" };
     $("#results").hidden = false; $("#release").hidden = true;
     $("#total").innerHTML = `<b>${tot.all}</b> / ${P.total}<small>${Math.round((tot.all / P.total) * 100)}%</small>`;
     $("#breakdown").innerHTML =       Object.keys(tot.spec).sort().map((k) => `<div><span>${names[k] || k}</span><b>${tot.spec[k].got} / ${tot.spec[k].max}</b><i style="--w:${Math.round((tot.spec[k].got / tot.spec[k].max) * 100)}%"></i></div>`).join("");
@@ -314,6 +320,7 @@
   async function runTestsFor(pt) {
     // sub-programs are compiled as local functions, so access modifiers copied from a class are dropped
     const code = (S.answers[pt.field] || "").replace(/^([ \t]*)((?:public|private|internal|static)[ \t]+)+(?=[\w<>\[\],]+[ \t]+\w+[ \t]*\()/gm, "$1"); const results = []; let stop = null;
+    const fn2Name = pt.fn2 ? ((new RegExp("\\b(" + pt.fn2 + ")\\s*\\(", "i").exec(code) || [])[1] || pt.fn2) : "";
     const fnName = pt.fn ? ((new RegExp("\\b(" + pt.fn + ")\\s*\\(", "i").exec(code) || [])[1] || pt.fn) : "";
     const redeclared = pt.redeclare && new RegExp(pt.redeclare).test(code);
     for (const rq of pt.require || []) results.push({ name: "Your program " + rq.why, ok: new RegExp(rq.pat).test(code.replace(/\/\/.*$/gm, "")), msg: "" });
@@ -322,7 +329,7 @@
       if (test.givenText && redeclared) { results.push({ name: test.name, ok: false, msg: "You declared the array yourself, so this test could not swap in different data." }); continue; }
       const given = redeclared ? "" : test.givenText || (pt.given ? START.given[pt.given] : "");
       const head = PRELUDE + given;
-      const src = head + code + (test.call ? "\n" + test.call.replace(/__FN__/g, fnName) + "\n" : "") + SHIM.replace("__STDIN__", "new string[]{" + test.stdin.map((x) => JSON.stringify(x)).join(",") + "}");
+      const src = head + code + (test.call ? "\n" + test.call.replace(/__FN__/g, fnName).replace(/__FN2__/g, fn2Name) + "\n" : "") + SHIM.replace("__STDIN__", "new string[]{" + test.stdin.map((x) => JSON.stringify(x)).join(",") + "}");
       let d; try { d = await runCs(src, 12000); } catch (e) { d = { error: String(e.message || e) }; stop = "The C# compiler could not be loaded on this device, so mark this question yourself."; }
       const j = stop ? { ok: false, msg: stop } : judge(d, test, head, code);
       if (j.compile) stop = j.msg;
@@ -461,18 +468,17 @@ ${(S.history || []).length ? `<h2>Earlier attempts</h2><table><tr><th>Attempt</t
   async function init() {
     $("#ptitle").textContent = P.title; $("#psub").textContent = P.subtitle; document.title = P.title;
     $("#pfacts").innerHTML = `<li>Time allowed: <b>${P.durationMin} minutes</b></li><li>Total marks: <b>${P.total}</b></li><li>Answer <b>all</b> the questions.</li><li>Do <b>not</b> use a calculator.</li>`;
+    if (P.revealAt) { const f = $("#revealfact"); f.hidden = false; f.innerHTML = `Your marks and the mark scheme are only shown if you have answered at least <b>${Math.round(P.revealAt * 100)}%</b> of the paper (counted by marks).`; }
     $("#begin").addEventListener("click", begin);
     $("#startCode").addEventListener("keydown", (e) => { if (e.key === "Enter") begin(); });
     $("#navbtn").addEventListener("click", () => { const n = $("#nav"); n.hidden = !n.hidden; });
     $("#finish").addEventListener("click", () => {
       const un = parts.filter((p) => !partAnswered(p)), fl = parts.filter((p) => S.flags[p.id]);
-      $("#modaltext").innerHTML = `${un.length ? `You have <b>${un.length}</b> unanswered question part${un.length === 1 ? "" : "s"}: ${un.map((p) => esc(p.label)).join(", ")}.<br>` : "You have answered every question part.<br>"}${fl.length ? `Flagged to check: ${fl.map((p) => esc(p.label)).join(", ")}.<br>` : ""}You have <b>${fmtLeft(endsAt() - Date.now())}</b> left. Once you submit you cannot change your answers.`;
+      $("#modaltext").innerHTML = `${un.length ? `You have <b>${un.length}</b> unanswered question part${un.length === 1 ? "" : "s"}: ${un.map((p) => esc(p.label)).join(", ")}.<br>` : "You have answered every question part.<br>"}${fl.length ? `Flagged to check: ${fl.map((p) => esc(p.label)).join(", ")}.<br>` : ""}${START.revealAt && completion() < START.revealAt ? `<b>You have answered ${Math.round(completion() * 100)}% of the paper by marks. Your marks and the mark scheme are only shown if you answer at least ${Math.round(START.revealAt * 100)}%.</b><br>` : ""}You have <b>${fmtLeft(endsAt() - Date.now())}</b> left. Once you submit you cannot change your answers.`;
       $("#modal").hidden = false; $("#cancel").focus();
     });
     $("#cancel").addEventListener("click", () => { $("#modal").hidden = true; });
     $("#confirm").addEventListener("click", () => submit("student"));
-    $("#relbtn").addEventListener("click", () => tryRelease($("#relCode").value));
-    $("#relCode").addEventListener("keydown", (e) => { if (e.key === "Enter") tryRelease($("#relCode").value); });
     $("#rerun").addEventListener("click", () => runAllTests(true));
     $("#dl").addEventListener("click", downloadPdf);
     $("#dlans").addEventListener("click", downloadPdf);
