@@ -194,7 +194,7 @@ body.locked .lb{pointer-events:none;background:#EEF1F5}body.locked .lbtools,body
     <ul class="facts">
       <li>The timer starts when you press <b>Start the paper</b> and keeps running, even if you close this page.</li>
       <li>When the time runs out the paper locks and is submitted automatically.</li>
-      <li>Your work saves automatically on this device. Programming answers must be written in <b>C#</b>, except question 12, where you may choose C# or OCR Exam Reference Language.</li>
+      <li>Your work saves automatically on this device. Code in the questions is written in OCR Exam Reference Language.</li>
       <li>Your paper is <b>marked when you submit</b>. You cannot change your answers after that.</li>
       <li id="revealfact" hidden></li>
     </ul>
@@ -233,7 +233,7 @@ body.locked .lb{pointer-events:none;background:#EEF1F5}body.locked .lbtools,body
       <div id="results" hidden>
         <div id="total"></div>
         <div id="breakdown"></div>
-        <p>Your paper has been marked. Questions with one right answer and the C# programs are marked automatically. Scroll down to see the mark scheme under each question and tick the points you earned on the written questions, then download your report as a PDF and upload it to your teacher.</p>
+        <p>Your paper has been marked. Questions with one right answer are marked automatically. Scroll down to see the mark scheme under each question and tick the points you earned on the written questions, then download your report as a PDF and upload it to your teacher.</p>
         <div class="relrow"><button class="btn gold" id="dl" type="button">Download my report (PDF)</button><button class="btn ghost" id="rerun" type="button">Run the unit tests again</button><span id="csstatus" role="status"></span></div>
       </div>
       <p class="againrow">Want another go? <button class="btn ghost" id="again" type="button">Start a new attempt</button></p>
@@ -255,7 +255,7 @@ body.locked .lb{pointer-events:none;background:#EEF1F5}body.locked .lbtools,body
 
 <div id="refmodal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="refh"><div class="card">
   <div class="relrow" style="justify-content:space-between;margin:0 0 6px"><h2 id="refh">OCR Exam Reference Language</h2><button class="btn ghost" id="refclose" type="button">Close</button></div>
-  <p>Code in the questions is written in OCR Exam Reference Language. Write your own programs in C#.</p>
+  <p>Code in the questions is written in OCR Exam Reference Language.</p>
   <h3>Operators</h3>
   <table class="ops"><tr><th>Comparison</th><th>Arithmetic</th><th>Boolean</th></tr>
   <tr><td>==  equal to
